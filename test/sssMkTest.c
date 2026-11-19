@@ -58,7 +58,7 @@ parametricTest(
   unsigned int b;
   unsigned int waSz;
   unsigned int pfSz;
-  unsigned int pfAlloc;
+  unsigned int pfLong;
   unsigned int i;
   unsigned int j;
   unsigned char **shares;
@@ -93,18 +93,20 @@ parametricTest(
     fprintf(stderr, "malloc\n");
     exit(1);
   }
-  /* proof buffers are sized for the largest n claimed against them:
-   * the wrong-n(+1) negative test below passes n + 1 to sssMkExtract,
-   * which reads sssMkPfSz bytes for the claimed n -- one more tree
-   * level than the true proof when n is a power of 2 */
-  pfAlloc = sssMkPfSz(h->h, n < 256 ? n + 1 : n);
+  pfLong = sssMkPfSz(h->h, n < 256 ? n + 1 : n);
   for (i = 0; i < n; ++i) {
     shares[i] = malloc(ShareLen);
-    proofs[i] = malloc(pfAlloc);
+    /* allocate at least one byte so the library's null-pointer guard
+     * does not trip on the degenerate pfSz=0 case (n=1); proofs[0] is
+     * read again as a proof for n + 1, a level deeper where n is a
+     * power of 2, so it has that size, zero past its own proof */
+    proofs[i] = malloc(i ? (pfSz ? pfSz : 1) : pfLong);
     if (!shares[i] || !proofs[i]) {
       fprintf(stderr, "malloc\n");
       exit(1);
     }
+    if (!i)
+      memset(proofs[0], 0, pfLong);
     for (j = 0; j < ShareLen; ++j)
       shares[i][j] = (unsigned char)((i * 37 + j) & 0xff);
     op[i] = (unsigned char)i;
@@ -231,6 +233,25 @@ parametricTest(
   }
   if (!fail)
     printf("  argument guards: PASS\n");
+
+  /* the share-length floor is 16 bytes, as SECURITY.md says: 15 is
+   * refused by both, and 16 builds, proves and verifies */
+  if (sssMkHash(h, scp, op, cShares, 15, n, work)
+   || sssMkExtract(h, scp, op[0], cShares[0], 15, 0, n,
+    proofs[0], vWork)) {
+    printf("  short-share refusal: FAIL\n");
+    fail = 1;
+  } else
+    printf("  short-share refusal: PASS\n");
+  if (!(root = sssMkHash(h, scp, op, cShares, 16, n, work))
+   || !sssMkProof(h, n, 0, work, proofs[0])
+   || !(extracted = sssMkExtract(h, scp, op[0], cShares[0], 16,
+    0, n, proofs[0], vWork))
+   || memcmp(extracted, root, b)) {
+    printf("  share-length floor: FAIL\n");
+    fail = 1;
+  } else
+    printf("  share-length floor: PASS\n");
 
 cleanup:
   for (i = 0; i < n; ++i) {

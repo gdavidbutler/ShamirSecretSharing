@@ -4587,6 +4587,7 @@ sss(
   unsigned char Cmt[256][256];
   unsigned char Cit[256];
 #endif
+  const unsigned char *ivj; /* input value buffer */
   unsigned char ic[256]; /* cross product of points in-in (xi-xj) */
   unsigned char oc[256]; /* cross product of points out-in (zi-xj) */
   unsigned char cf[256]; /* precomputed Lagrange coefficients */
@@ -4595,6 +4596,7 @@ sss(
   unsigned int k;
   unsigned char n;
   unsigned char pi;
+  unsigned char cfj; /* Lagrange coefficient of ivj */
 
 #if !CON_TABLES
   fillCmt(Cmt);
@@ -4620,8 +4622,6 @@ sss(
   for (i = 0; i < on; ++i) {
     unsigned char *ovi = *(ov + i);
     if (!oc[i]) {
-      const unsigned char *ivj;
-
       for (j = 0; j < in; ++j)
         if (*(op + i) == *(ip + j))
           break;
@@ -4636,12 +4636,31 @@ sss(
       for (k = 0; k < ln; ++k)
         ovi[k] = 0;
       for (j = 0; j < in; ++j) {
-        const unsigned char *ivj = *(iv + j);
-        unsigned char cfj = cf[j];
-
+        ivj = *(iv + j);
+        cfj = cf[j];
         for (k = 0; k < ln; ++k)
           ovi[k] ^= Cmt[ivj[k]][cfj];
       }
     }
+  }
+  /* wipe stack residue as far as in and on reach; volatile defeats
+   * dead-store elimination */
+  {
+    const unsigned char *volatile *vp;
+    volatile unsigned int *vi;
+    volatile unsigned char *vc;
+    unsigned int z;
+
+    for (vc = ic, z = 0; z < in; ++z)
+      *vc++ = 0;
+    for (vc = oc, z = 0; z < on; ++z)
+      *vc++ = 0;
+    for (vc = cf, z = 0; z < in; ++z)
+      *vc++ = 0;
+    vp = &ivj, *vp = 0;
+    vi = &j, *vi = 0;
+    vc = &n, *vc = 0;
+    vc = &pi, *vc = 0;
+    vc = &cfj, *vc = 0;
   }
 }

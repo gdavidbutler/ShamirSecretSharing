@@ -112,13 +112,13 @@ sssMkHash(
   unsigned char *cp;
   unsigned char nb[2];
 
-  if (!h || !op || !s || !l || n < 1 || n > 256 || !w
+  if (!h || !op || !s || l < SSSMK_L_MIN || n < 1 || n > 256 || !w
    || !h->a || !h->i || !h->u || !h->f)
-    return (0);
+    goto error;
   b = 1U << h->h;
   p = nextPow2(n);
   if (!(c = h->a()))
-    return (0);
+    goto error;
 
   /* hash real share leaves: H(LeafTag || op[i] || share) */
   np = w + p * b;
@@ -160,7 +160,17 @@ sssMkHash(
 
   if (h->d)
     h->d(c);
+exit:
+  /* wipe stack residue; volatile defeats dead-store elimination */
+  {
+    volatile unsigned char *vc;
+
+    vc = &scp, *vc = 0;
+  }
   return (w); /* bound root at slot 0 */
+error:
+  w = 0;
+  goto exit;
 }
 
 unsigned char *
@@ -214,15 +224,15 @@ sssMkExtract(
   const unsigned char *hi;
   unsigned char nb[2];
 
-  if (!h || !s || !l || n < 1 || n > 256 || i >= n || !pf || !w
+  if (!h || !s || l < SSSMK_L_MIN || n < 1 || n > 256 || i >= n || !pf || !w
    || !h->a || !h->i || !h->u || !h->f)
-    return (0);
+    goto error;
   b = 1U << h->h;
   pw = nextPow2(n);
   cur = w;
 
   if (!(c = h->a()))
-    return (0);
+    goto error;
 
   /* hash share data: leaf = H(LeafTag || ocp || share) */
   h->i(c);
@@ -260,5 +270,16 @@ sssMkExtract(
 
   if (h->d)
     h->d(c);
+exit:
+  /* wipe stack residue; volatile defeats dead-store elimination */
+  {
+    volatile unsigned char *vc;
+
+    vc = &scp, *vc = 0;
+    vc = &ocp, *vc = 0;
+  }
   return (cur);
+error:
+  cur = 0;
+  goto exit;
 }

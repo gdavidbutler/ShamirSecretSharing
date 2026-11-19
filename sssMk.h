@@ -40,9 +40,30 @@
  * replayed between trees of different sizes or different secret points that
  * happen to share a padded-tree structure.
  *
+ * A leaf is a fixed hash of its share, and a proof carries the hashes
+ * that connect its share to the root, so a holder of threshold-1 shares
+ * can test guesses of the secret against them: the secret as shared
+ * (padding included) must be too hard to guess. A secret with less than
+ * 128 bits such a holder cannot guess is padded with at least 16
+ * uniformly random bytes before sss(); a pad the holder knows adds
+ * nothing. Share data shorter than SSSMK_L_MIN cannot carry 128 bits and
+ * is refused. See SECURITY.md.
+ *
  * Caller should zero the tree work area when done; it retains leaf hashes
- * H(0x00 || ocp || share) for every share.
+ * H(0x00 || ocp || share) for every share, and the inner root beside the
+ * root, from which scp falls in at most 256 hashes.
+ *
+ * The code points scp and ocp may be the caller's secret: before
+ * returning, each function zeroes, with volatile stores, each object it
+ * declares that held one; nothing is promised about copies a compiler
+ * makes in registers, spill slots or temporaries. The hash context is the
+ * plugged suite's: allocated through a, handed back through d (when d is
+ * 0, the context is left where a put it), and what it holds after f, the
+ * root record and its secret code point included, is the suite's to
+ * clear.
  */
+
+#define SSSMK_L_MIN 16 /* bytes of share data, at least */
 
 /* Hash context for Merkle tree operations */
 typedef struct {
@@ -95,7 +116,7 @@ sssMkHash(
  ,unsigned char scp             /* secret code point (bound at root) */
  ,const unsigned char *op       /* n output code points (op[i] bound in leaf i) */
  ,const unsigned char *const *s /* n share data pointers */
- ,unsigned int l                /* share length in bytes */
+ ,unsigned int l                /* share length in bytes (at least SSSMK_L_MIN) */
  ,unsigned int n                /* number of shares (1..256) */
  ,unsigned char *w              /* work area (sssMkWaSz) */
 );
@@ -130,7 +151,7 @@ sssMkExtract(
  ,unsigned char scp             /* secret code point (must match sssMkHash) */
  ,unsigned char ocp             /* this share's output code point */
  ,const unsigned char *s        /* share data */
- ,unsigned int l                /* share length */
+ ,unsigned int l                /* share length (at least SSSMK_L_MIN) */
  ,unsigned int i                /* share index */
  ,unsigned int n                /* total shares */
  ,const unsigned char *pf       /* proof (sssMkPfSz) */

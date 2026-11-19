@@ -37,11 +37,17 @@
 /*   in and on have to be less than, or equal to, 256 */
 /*   each value buffer must be at least ln bytes */
 /* caller responsible for clearing sensitive data from buffers */
+/* the points, as well as the values, may be the caller's secret: before */
+/* returning, sss zeroes, with volatile stores, each object it declares */
+/* that held a point or anything derived from one, as far as its in */
+/* and on points reach; nothing is promised about copies a compiler */
+/* makes in registers, spill slots or temporaries */
 /* Side-channel note: the implementation uses data-dependent lookups into */
-/* a 64 KB multiplication table. Memory access patterns leak secret bytes */
-/* through cache timing to any observer co-resident on the CPU (SMT */
-/* sibling, same-host VM). Callers securing a high-value secret from such */
-/* an adversary should isolate this code (dedicated core, no co-tenants). */
+/* a 64 KB multiplication table, indexed by values and by points. Memory */
+/* access patterns leak secret bytes, and secret points, through cache */
+/* timing to any observer co-resident on the CPU (SMT sibling, same-host */
+/* VM). Callers securing a high-value secret from such an adversary */
+/* should isolate this code (dedicated core, no co-tenants). */
 void
 sss(
   const unsigned char *ip /* input points */
