@@ -9,6 +9,8 @@ The code points, not only the values, may be the caller's secret: an adversary w
 So before returning, every function zeroes, with volatile stores, each object it declares that held a code point or anything derived from one, as far as the points it was given reach -- so a call over a few shares does not pay, in stores no compiler may merge or skip, to clear arrays sized for 256; it promises nothing about the copies a compiler makes in registers, spill slots or temporaries, which C source cannot reach, so the promise is checked by reading the source, not by any one compiler's output.
 The value buffers are the caller's, and so is clearing them.
 
+When creating shares, no output point may be the secret's own point: every share lies on the polynomial through the secret, so a share taken there is the secret itself.
+
 ## Merkle Tree Authentication
 
 `sssMk.h` provides Merkle tree operations for authenticating individual shares. Each share can be independently verified against a root hash using a compact proof, without needing all other shares.

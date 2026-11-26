@@ -25,7 +25,8 @@
 /* to create N values with a M value threshold of some reference value */
 /*   input point X is the reference value */
 /*   input point(s) 0 to 255 (except X) (M - 1) (cryptographically random) values */
-/*   output point(s) 0 to 255 (N) values */
+/*   output point(s) 0 to 255 (except X) (N) values */
+/*   (an output point X is the reference value itself) */
 /* to recover the reference value from M values */
 /*   input point(s) 0 to 255 (except X) (M) values */
 /*   output point X is the recovered reference value */
