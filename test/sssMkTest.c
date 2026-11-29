@@ -108,8 +108,8 @@ parametricTest(
     if (!i)
       memset(proofs[0], 0, pfLong);
     for (j = 0; j < ShareLen; ++j)
-      shares[i][j] = (unsigned char)((i * 37 + j) & 0xff);
-    op[i] = (unsigned char)i;
+      shares[i][j] = i * 37 + j;
+    op[i] = i;
     cShares[i] = shares[i];
   }
 
@@ -182,7 +182,7 @@ parametricTest(
 
   /* negative: wrong ocp (relabel). same value and index, different code
    * point -- the leaf binds ocp, so the recomputed root must differ. */
-  extracted = sssMkExtract(h, scp, (unsigned char)(op[0] ^ 0xff),
+  extracted = sssMkExtract(h, scp, op[0] ^ 0xff,
    cShares[0], ShareLen, 0, n, proofs[0], vWork);
   if (extracted && memcmp(extracted, savedRoot, b) == 0) {
     printf("  wrong-ocp rejection: FAIL\n");
@@ -192,7 +192,7 @@ parametricTest(
 
   /* negative: wrong scp. scp is bound at the root, so a different secret
    * code point must yield a different root. */
-  extracted = sssMkExtract(h, (unsigned char)(scp ^ 0xff), op[0],
+  extracted = sssMkExtract(h, scp ^ 0xff, op[0],
    cShares[0], ShareLen, 0, n, proofs[0], vWork);
   if (extracted && memcmp(extracted, savedRoot, b) == 0) {
     printf("  wrong-scp rejection: FAIL\n");

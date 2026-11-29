@@ -22,13 +22,7 @@
 
 #include "sssMk.h"
 
-/* Domain separation tags: distinguish leaf, internal-node and root hash
- * inputs. Prefixing rules out leaf/node/root confusion from second-preimage
- * attacks. The leaf additionally binds the share's output code point (ocp)
- * so a value cannot be replayed under a different code point. The root
- * additionally commits to the secret code point (scp) and the share count
- * n so proofs cannot be replayed between trees of different secret points
- * or sizes that share the same padded-tree structure. */
+/* Domain separation tags (sssMk.h) */
 static const unsigned char LeafTag = 0x00;
 static const unsigned char NodeTag = 0x01;
 static const unsigned char RootTag = 0x02;
@@ -43,18 +37,6 @@ nextPow2(
   for (p = 1; p < n; p <<= 1)
     ;
   return (p);
-}
-
-/* log2(p) for p that is a power of 2 */
-static unsigned int
-log2p(
-  unsigned int p
-){
-  unsigned int d;
-
-  for (d = 0; (1U << d) < p; ++d)
-    ;
-  return (d);
 }
 
 unsigned int
@@ -76,13 +58,14 @@ sssMkPfSz(
   unsigned char h
  ,unsigned int n
 ){
-  unsigned int p;
+  unsigned int d;
 
   if (n < 1 || n > 256)
     return (0);
-  p = nextPow2(n);
-  /* one sibling hash per tree level */
-  return (log2p(p) << h);
+  /* one sibling hash per level of the tree padded to a power of 2 */
+  for (d = 0; (1U << d) < n; ++d)
+    ;
+  return (d << h);
 }
 
 unsigned int
